@@ -50,12 +50,15 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
+          [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
           $version = (Get-Content -LiteralPath .hugo-version -Raw).Trim()
           $archive = "hugo_extended_${version}_windows-amd64.zip"
           $archivePath = Join-Path $env:RUNNER_TEMP $archive
           $base = "https://github.com/gohugoio/hugo/releases/download/v${version}"
-          Invoke-WebRequest -Uri "$base/$archive" -OutFile $archivePath
-          $checksums = (Invoke-WebRequest -Uri "$base/hugo_${version}_checksums.txt").Content
+          Invoke-WebRequest -UseBasicParsing -Uri "$base/$archive" -OutFile $archivePath
+          $checksumsPath = Join-Path $env:RUNNER_TEMP "hugo_${version}_checksums.txt"
+          Invoke-WebRequest -UseBasicParsing -Uri "$base/hugo_${version}_checksums.txt" -OutFile $checksumsPath
+          $checksums = Get-Content -LiteralPath $checksumsPath -Raw
           $line = ($checksums -split "`n") | Where-Object { $_.Trim().EndsWith($archive) } | Select-Object -First 1
           if (-not $line) { throw 'Missing Hugo checksum' }
           $expected = ($line.Trim() -split '\s+')[0]

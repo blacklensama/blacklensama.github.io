@@ -41,7 +41,7 @@ After the owner approves publication, set `draft: false`, validate locally and p
 
 The account's GitHub-hosted jobs were rejected by GitHub with a billing/spending-limit message. No billing settings were changed and no paid service was enabled. As a free fallback, repository variable `BLOG_RUNNER` selects the repository-scoped Windows runner `blacklensama-blog-local`. **Automatic publishing currently requires the original Windows computer to be on and the runner online.** The published website remains available when the computer is off.
 
-The runner is installed outside this repository under `%LOCALAPPDATA%\Programs\blog-tools\actions-runner`. Fork pull requests use GitHub-hosted runners; all external contributors require workflow approval. Review workflow changes before granting approvals.
+The runner is installed outside this repository under `%LOCALAPPDATA%\Programs\blog-tools\actions-runner`. The Windows login startup shortcut is named `blacklensama blog runner.lnk`. Fork pull requests use GitHub-hosted runners; all external contributors require workflow approval. Review workflow changes before granting approvals.
 
 When the account restriction is resolved, run `gh variable delete BLOG_RUNNER --repo blacklensama/blacklensama.github.io` to return both jobs to the standard free `ubuntu-latest` runner. Then remove the local runner and its login startup shortcut if no longer needed.
 
