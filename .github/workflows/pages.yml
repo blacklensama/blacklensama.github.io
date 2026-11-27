@@ -18,7 +18,7 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(github.event_name == 'pull_request' && '"ubuntu-latest"' || vars.BLOG_RUNNER || '"ubuntu-latest"') }}
     steps:
       - name: Checkout source and pinned theme
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,6 +32,7 @@ jobs:
           node-version: '24'
           cache: npm
       - name: Install Hugo with checksum verification
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           set -euo pipefail
@@ -44,11 +45,33 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/hugo-bin"
           tar -xzf "${archive}" -C "${RUNNER_TEMP}/hugo-bin" hugo
           echo "${RUNNER_TEMP}/hugo-bin" >> "${GITHUB_PATH}"
+      - name: Install Hugo on Windows with checksum verification
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content -LiteralPath .hugo-version -Raw).Trim()
+          $archive = "hugo_extended_${version}_windows-amd64.zip"
+          $archivePath = Join-Path $env:RUNNER_TEMP $archive
+          $base = "https://github.com/gohugoio/hugo/releases/download/v${version}"
+          Invoke-WebRequest -Uri "$base/$archive" -OutFile $archivePath
+          $checksums = (Invoke-WebRequest -Uri "$base/hugo_${version}_checksums.txt").Content
+          $line = ($checksums -split "`n") | Where-Object { $_.Trim().EndsWith($archive) } | Select-Object -First 1
+          if (-not $line) { throw 'Missing Hugo checksum' }
+          $expected = ($line.Trim() -split '\s+')[0]
+          $actual = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
+          if ($actual -ne $expected) { throw 'Hugo checksum mismatch' }
+          $bin = Join-Path $env:RUNNER_TEMP 'hugo-bin'
+          Expand-Archive -LiteralPath $archivePath -DestinationPath $bin -Force
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Install locked asset dependencies
+        shell: ${{ runner.os == 'Windows' && 'powershell' || 'bash' }}
         run: npm ci
       - name: Build production site (drafts, future and expired posts excluded)
+        shell: ${{ runner.os == 'Windows' && 'powershell' || 'bash' }}
         run: npm run build
       - name: Check public output
+        shell: ${{ runner.os == 'Windows' && 'powershell' || 'bash' }}
         run: node scripts/check-output.mjs
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
@@ -58,7 +81,7 @@ jobs:
   deploy:
     if: github.event_name != 'pull_request'
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.BLOG_RUNNER || '"ubuntu-latest"') }}
     permissions:
       pages: write
       id-token: write

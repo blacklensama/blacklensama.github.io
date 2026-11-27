@@ -1,10 +1,14 @@
+{{- $slug := .File.ContentBaseName -}}
+{{- if eq $slug "index" -}}
+{{- $slug = path.Base (path.Dir .File.Path) -}}
+{{- end -}}
 ---
-title: '{{ replace .File.ContentBaseName "-" " " | title }}'
+title: '{{ replace $slug "-" " " | title }}'
 date: '{{ .Date }}'
 draft: true
 description: ''
 tags: []
-translationKey: '{{ .File.ContentBaseName }}'
+translationKey: '{{ $slug }}'
 math: false
 ---
 

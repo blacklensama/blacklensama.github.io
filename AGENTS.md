@@ -34,6 +34,8 @@
 ## Deployment and maintenance
 
 - `.github/workflows/pages.yml` builds PRs without deploying; approved pushes to `main` deploy automatically via the `github-pages` environment. Use GitHub's built-in `GITHUB_TOKEN`; no personal token or paid runner is required.
+- `BLOG_RUNNER` optionally selects a repository-scoped self-hosted runner. It currently selects `blacklensama-blog-local` because GitHub rejected this account's hosted jobs with a billing restriction. This needs the owner's Windows computer online. Never change billing settings or enable paid services. After the restriction is resolved, deleting `BLOG_RUNNER` restores the standard free `ubuntu-latest` runner.
+- Never execute fork pull requests on the local runner; retain GitHub-hosted PR builds and the repository policy requiring workflow approval for all external contributors. Review all workflow changes before approval. Keep runner credentials and work directories outside this repository.
 - GitHub Pages source must stay **GitHub Actions**. Preserve the account domain, HTTPS, absolute production `baseURL`, multilingual sitemap, Canonical and Open Graph metadata.
 - `robots.txt` permits all crawlers. Keep public pages indexable in production. `llms.txt` is an optional discovery aid, not an indexing guarantee.
 - Giscus requires a public repo, Discussions, and the Giscus GitHub App installed on this repository. Use Announcements to limit new discussion creation to maintainers and the app. Preserve `giscus.json` origin restrictions.
