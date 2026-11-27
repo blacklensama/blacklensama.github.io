@@ -39,11 +39,11 @@ After the owner approves publication, set `draft: false`, validate locally and p
 
 ### Current runner configuration
 
-The account's GitHub-hosted jobs were rejected by GitHub with a billing/spending-limit message. No billing settings were changed and no paid service was enabled. As a free fallback, repository variable `BLOG_RUNNER` selects the repository-scoped Windows runner `blacklensama-blog-local`. **Automatic publishing currently requires the original Windows computer to be on and the runner online.** The published website remains available when the computer is off.
+The account's GitHub-hosted jobs were rejected by GitHub with a billing/spending-limit message; artifact uploads were also rejected because the account's artifact storage quota was exhausted. No billing settings were changed and no paid service was enabled. As a free fallback, repository variable `BLOG_RUNNER` selects the repository-scoped Windows runner `blacklensama-blog-local`, and `BLOG_DEPLOY_MODE=branch` publishes verified output to `gh-pages`. GitHub Pages then performs its native deployment. **Automatic publishing currently requires the original Windows computer to be on and the runner online.** The published website remains available when the computer is off.
 
-The runner is installed outside this repository under `%LOCALAPPDATA%\Programs\blog-tools\actions-runner`. The Windows login startup shortcut is named `blacklensama blog runner.lnk`. Fork pull requests use GitHub-hosted runners; all external contributors require workflow approval. Review workflow changes before granting approvals.
+The runner is installed outside this repository under `%LOCALAPPDATA%\Programs\blog-tools\actions-runner`. The Windows login startup shortcut is named `blacklensama blog runner.lnk`. Branch publication uses the owner's existing GitHub CLI login in the OS credential store; no token is committed or saved as a repository secret. Keep that login active. Fork pull requests use GitHub-hosted runners; all external contributors require workflow approval. Review workflow changes before granting approvals.
 
-When the account restriction is resolved, run `gh variable delete BLOG_RUNNER --repo blacklensama/blacklensama.github.io` to return both jobs to the standard free `ubuntu-latest` runner. Then remove the local runner and its login startup shortcut if no longer needed.
+When both account restrictions are resolved, delete the repository variables `BLOG_RUNNER` and `BLOG_DEPLOY_MODE`, switch Settings > Pages > Source to **GitHub Actions**, and run the workflow. This restores the standard free `ubuntu-latest` runner and artifact-based deployment. Then remove the local runner and its login startup shortcut if no longer needed.
 
 ## Verification
 
