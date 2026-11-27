@@ -1,0 +1,12 @@
+:root { --main-width: 760px; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "Microsoft YaHei", sans-serif; }
+.post-content { line-height: 1.85; }
+.first-entry .entry-header h1 { letter-spacing: -.035em; }
+.home-info .entry-content { font-size: 1.0625rem; line-height: 1.8; }
+.post-content pre.mermaid { background: var(--entry); padding: 1.5rem; text-align: center; overflow-x: auto; }
+.mermaid svg { display: block; margin: auto; max-width: 100%; height: auto; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: .5rem 0; }
+.comments { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+.comments h2 { font-size: 1.25rem; margin-bottom: 1rem; }
+.post-content code { font-variant-ligatures: none; }
+@media (max-width: 600px) { .logo a { font-size: 1.05rem; } .header-nav { gap: .5rem; } }

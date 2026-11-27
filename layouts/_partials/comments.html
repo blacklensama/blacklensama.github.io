@@ -1,0 +1,12 @@
+{{- with site.Params.giscus }}
+<section class="comments" aria-label="{{ if eq $.Lang "zh" }}评论{{ else }}Comments{{ end }}">
+  <h2>{{ if eq $.Lang "zh" }}评论{{ else }}Comments{{ end }}</h2>
+  <div id="giscus" class="giscus" data-repo="{{ .repo }}" data-repo-id="{{ .repoId }}"
+    data-category="{{ .category }}" data-category-id="{{ .categoryId }}"
+    data-term="{{ $.Params.commentId | default $.TranslationKey }}"
+    data-lang="{{ if eq $.Lang "zh" }}zh-CN{{ else }}en{{ end }}"></div>
+  <noscript><a href="https://github.com/{{ .repo }}/discussions">GitHub Discussions</a></noscript>
+</section>
+{{- $script := resources.Get "js/comments.js" | minify | fingerprint }}
+<script defer src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" crossorigin="anonymous"></script>
+{{- end }}

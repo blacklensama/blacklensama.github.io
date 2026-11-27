@@ -1,0 +1,30 @@
+{
+  "name": "blacklensama-blog",
+  "version": "1.0.0",
+  "description": "Bilingual Hugo and PaperMod blog on GitHub Pages",
+  "private": true,
+  "scripts": {
+    "assets": "node scripts/build-assets.mjs",
+    "build": "npm run assets && hugo --gc --minify --environment production",
+    "dev": "npm run assets && hugo server --buildDrafts --bind 127.0.0.1",
+    "preview": "node scripts/serve.mjs public 1313",
+    "test": "playwright test",
+    "test:fixtures": "node scripts/create-qa-fixtures.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "katex": "0.19.1",
+    "mermaid": "12.3.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "esbuild": "0.28.2",
+    "sharp": "0.35.5"
+  }
+}

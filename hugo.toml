@@ -1,0 +1,152 @@
+baseURL = 'https://blacklensama.github.io/'
+title = 'blacklensama'
+theme = 'PaperMod'
+timeZone = 'Asia/Shanghai'
+defaultContentLanguage = 'zh'
+defaultContentLanguageInSubdir = false
+hasCJKLanguage = true
+enableRobotsTXT = true
+enableGitInfo = true
+buildDrafts = false
+buildFuture = false
+buildExpired = false
+summaryLength = 120
+
+[pagination]
+  pagerSize = 10
+[taxonomies]
+  tag = 'tags'
+[outputs]
+  home = ['HTML', 'RSS', 'JSON', 'llms']
+[outputFormats.llms]
+  mediaType = 'text/plain'
+  baseName = 'llms'
+  isPlainText = true
+[sitemap]
+  changeFreq = 'weekly'
+  priority = 0.5
+[frontmatter]
+  lastmod = ['lastmod', ':git', 'date']
+[services.rss]
+  limit = 30
+
+[markup.highlight]
+  noClasses = false
+  lineNos = false
+  codeFences = true
+[markup.goldmark.renderer]
+  unsafe = false
+[markup.goldmark.extensions.passthrough]
+  enable = true
+[markup.goldmark.extensions.passthrough.delimiters]
+  block = [['\[', '\]'], ['$$', '$$']]
+  inline = [['\(', '\)']]
+
+[params]
+  author = 'blacklensama'
+  mainSections = ['posts']
+  description = '关于代码、系统与工程实践的个人技术博客。'
+  keywords = ['技术博客', '编程', '软件工程', 'programming', 'software engineering']
+  defaultTheme = 'auto'
+  disableThemeToggle = false
+  displayFullLangName = true
+  ShowReadingTime = true
+  ShowWordCount = true
+  ShowBreadCrumbs = true
+  ShowCodeCopyButtons = true
+  ShowPostNavLinks = true
+  ShowToc = true
+  TocOpen = false
+  comments = true
+  math = false
+  ShowFullTextinRSS = true
+  images = ['/images/og.png']
+  [params.assets]
+    favicon = '/favicon.svg'
+    favicon16x16 = '/favicon-16x16.png'
+    favicon32x32 = '/favicon-32x32.png'
+    apple_touch_icon = '/apple-touch-icon.png'
+    safari_pinned_tab = '/favicon.svg'
+    theme_color = '#1d1e20'
+  [params.fuseOpts]
+    isCaseSensitive = false
+    shouldSort = true
+    ignoreLocation = true
+    threshold = 0.35
+    minMatchCharLength = 1
+    keys = ['title', 'summary', 'content']
+  [params.giscus]
+    repo = 'blacklensama/blacklensama.github.io'
+    repoId = 'R_kgDOV-J5SA'
+    category = 'Announcements'
+    categoryId = 'DIC_kwDOV-J5SM4DMGjB'
+  [[params.socialIcons]]
+    name = 'github'
+    url = 'https://github.com/blacklensama'
+  [[params.socialIcons]]
+    name = 'rss'
+    url = 'index.xml'
+
+[languages.zh]
+  locale = 'zh-CN'
+  label = '中文'
+  weight = 1
+  contentDir = 'content/zh'
+  title = 'blacklensama · 技术博客'
+  [languages.zh.params]
+    description = '关于代码、系统与工程实践的个人技术博客。'
+    [languages.zh.params.homeInfoParams]
+      Title = '代码、系统与思考。'
+      Content = '这里是 blacklensama 的技术博客。记录编程、软件工程与持续学习。文章将陆续发布。'
+  [[languages.zh.menus.main]]
+    identifier = 'archives'
+    name = '归档'
+    url = 'archives/'
+    weight = 10
+  [[languages.zh.menus.main]]
+    identifier = 'tags'
+    name = '标签'
+    url = 'tags/'
+    weight = 20
+  [[languages.zh.menus.main]]
+    identifier = 'search'
+    name = '搜索'
+    url = 'search/'
+    weight = 30
+  [[languages.zh.menus.main]]
+    identifier = 'about'
+    name = '关于'
+    url = 'about/'
+    weight = 40
+
+[languages.en]
+  locale = 'en-US'
+  label = 'English'
+  weight = 2
+  contentDir = 'content/en'
+  title = 'blacklensama · Tech Blog'
+  [languages.en.params]
+    description = 'A personal technical blog about code, systems, and software engineering.'
+    [languages.en.params.homeInfoParams]
+      Title = 'Code, systems, and ideas.'
+      Content = 'A technical blog by blacklensama. Notes on programming, software engineering, and continuous learning. Articles are on the way.'
+  [[languages.en.menus.main]]
+    identifier = 'archives'
+    name = 'Archive'
+    url = 'archives/'
+    weight = 10
+  [[languages.en.menus.main]]
+    identifier = 'tags'
+    name = 'Tags'
+    url = 'tags/'
+    weight = 20
+  [[languages.en.menus.main]]
+    identifier = 'search'
+    name = 'Search'
+    url = 'search/'
+    weight = 30
+  [[languages.en.menus.main]]
+    identifier = 'about'
+    name = 'About'
+    url = 'about/'
+    weight = 40

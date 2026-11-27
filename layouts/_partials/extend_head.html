@@ -1,0 +1,7 @@
+{{- $content := .Content -}}
+{{- if or (.Param "math") (.Store.Get "hasMermaid") }}
+<link rel="stylesheet" href="{{ "vendor/enhancements.css" | relURL }}">
+<script type="module" src="{{ "vendor/enhancements.js" | relURL }}"></script>
+{{- end }}
+{{- if .Param "math" }}<meta name="math-rendering" content="katex">{{ end }}
+<link rel="alternate" hreflang="x-default" href="{{ range .AllTranslations }}{{ if eq .Lang "zh" }}{{ .Permalink }}{{ end }}{{ end }}">
