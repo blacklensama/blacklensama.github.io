@@ -34,42 +34,11 @@ jobs:
       - name: Install Hugo with checksum verification
         if: runner.os == 'Linux'
         shell: bash
-        run: |
-          set -euo pipefail
-          version="$(tr -d '\r\n' < .hugo-version)"
-          archive="hugo_extended_${version}_linux-amd64.tar.gz"
-          cd "${RUNNER_TEMP}"
-          curl --fail --location --retry 3 --remote-name "https://github.com/gohugoio/hugo/releases/download/v${version}/${archive}"
-          curl --fail --location --retry 3 --remote-name "https://github.com/gohugoio/hugo/releases/download/v${version}/hugo_${version}_checksums.txt"
-          grep " ${archive}$" "hugo_${version}_checksums.txt" | sha256sum --check --strict
-          mkdir -p "${RUNNER_TEMP}/hugo-bin"
-          tar -xzf "${archive}" -C "${RUNNER_TEMP}/hugo-bin" hugo
-          echo "${RUNNER_TEMP}/hugo-bin" >> "${GITHUB_PATH}"
+        run: node scripts/install-hugo.mjs
       - name: Install Hugo on Windows with checksum verification
         if: runner.os == 'Windows'
         shell: powershell
-        run: |
-          $ErrorActionPreference = 'Stop'
-          [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-          $version = (Get-Content -LiteralPath .hugo-version -Raw).Trim()
-          $archive = "hugo_extended_${version}_windows-amd64.zip"
-          $archivePath = Join-Path $env:RUNNER_TEMP $archive
-          $base = "https://github.com/gohugoio/hugo/releases/download/v${version}"
-          Invoke-WebRequest -UseBasicParsing -Uri "$base/$archive" -OutFile $archivePath
-          $checksumsPath = Join-Path $env:RUNNER_TEMP "hugo_${version}_checksums.txt"
-          Invoke-WebRequest -UseBasicParsing -Uri "$base/hugo_${version}_checksums.txt" -OutFile $checksumsPath
-          $checksums = Get-Content -LiteralPath $checksumsPath -Raw
-          $line = ($checksums -split "`n") | Where-Object { $_.Trim().EndsWith($archive) } | Select-Object -First 1
-          if (-not $line) { throw 'Missing Hugo checksum' }
-          $expected = ($line.Trim() -split '\s+')[0]
-          $actual = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash
-          if ($actual -ne $expected) { throw 'Hugo checksum mismatch' }
-          $bin = Join-Path $env:RUNNER_TEMP 'hugo-bin'
-          Expand-Archive -LiteralPath $archivePath -DestinationPath $bin -Force
-          $bin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-          $gitRoot = Split-Path (Split-Path (Get-Command git).Source)
-          (Join-Path $gitRoot 'bin') | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
-          (Join-Path $gitRoot 'usr\bin') | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+        run: node scripts/install-hugo.mjs
       - name: Install locked asset dependencies
         shell: bash
         run: npm ci
