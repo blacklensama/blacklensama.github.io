@@ -64,14 +64,17 @@ jobs:
           $bin = Join-Path $env:RUNNER_TEMP 'hugo-bin'
           Expand-Archive -LiteralPath $archivePath -DestinationPath $bin -Force
           $bin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          $gitRoot = Split-Path (Split-Path (Get-Command git).Source)
+          (Join-Path $gitRoot 'bin') | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+          (Join-Path $gitRoot 'usr\bin') | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
       - name: Install locked asset dependencies
-        shell: ${{ runner.os == 'Windows' && 'powershell' || 'bash' }}
+        shell: bash
         run: npm ci
       - name: Build production site (drafts, future and expired posts excluded)
-        shell: ${{ runner.os == 'Windows' && 'powershell' || 'bash' }}
+        shell: bash
         run: npm run build
       - name: Check public output
-        shell: ${{ runner.os == 'Windows' && 'powershell' || 'bash' }}
+        shell: bash
         run: node scripts/check-output.mjs
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request'
