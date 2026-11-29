@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>AI 辅助研发 on blacklensama · 技术博客</title><link>https://blacklensama.github.io/tags/ai-%E8%BE%85%E5%8A%A9%E7%A0%94%E5%8F%91/</link><description>Recent content in AI 辅助研发 on blacklensama · 技术博客</description><image><title>blacklensama · 技术博客</title><url>https://blacklensama.github.io/images/og.png</url><link>https://blacklensama.github.io/images/og.png</link></image><generator>Hugo</generator><language>zh-CN</language><lastBuildDate>Sun, 29 Nov 2026 19:44:08 +0800</lastBuildDate><atom:link href="https://blacklensama.github.io/tags/ai-%E8%BE%85%E5%8A%A9%E7%A0%94%E5%8F%91/index.xml" rel="self" type="application/rss+xml"/><item><title>哪有那么多武林秘籍</title><link>https://blacklensama.github.io/posts/gta-vi-community-port-ai-research/</link><pubDate>Thu, 26 Nov 2026 00:00:00 +0800</pubDate><guid>https://blacklensama.github.io/posts/gta-vi-community-port-ai-research/</guid><description>——关于 GTA VI 社区移植与 AI 研发能力边界的一次观察</description><content:encoded><![CDATA[<p><em>Research Note 01 · 2026 年 11 月 26 日</em></p>
+<h2 id="01-一个偶然开始的研究">01. 一个偶然开始的研究</h2>
+<p>11 月 25 日早上，我突然想了解一下 GTA VI 社区移植的最新进展。</p>
+<p>社区正在尝试通过兼容层、静态重编译等方式，将 Xbox 版本的 GTA VI 运行在 PC 上。借助 AI，整个社区的研发速度非常惊人，大量项目在短时间内完成了基础兼容、Shader 转译，并逐步进入实际游戏场景。</p>
+<p>接下来要看游戏实际能跑多快。shadPS4、AnyPS5 等模拟器已经积累了大量技术经验，仍然面临严重的性能问题。</p>
+<p>尤其是 PS4，它与今天的高端 PC 之间已经存在巨大的硬件性能代差。</p>
+<p>为什么别人之前没有做成，而你现在能够做成？</p>
+<p>这是我在技术立项时经常会问的一个问题。它并不是为了否定创新，而是为了寻找真正发生变化的技术前提。</p>
+<p>带着这个问题，我和 AI 开始了为期两天的技术讨论。研究范围也逐渐从 GTA VI 移植本身，扩展到了异构计算、动态任务调度、内存一致性、游戏引擎设计，以及 AI 辅助研发的能力边界。</p>
+<hr>
+<h2 id="02-系统内存和显存之间的数据一致性">02. 系统内存和显存之间的数据一致性</h2>
+<p>Xbox Series X|S 采用统一内存架构（UMA），CPU 和 GPU 共享物理内存。传统独显 PC 通常有独立的系统内存和显存，两者通过 PCIe 交换数据。</p>
+<p>如果 CPU 和 GPU 能访问同一份物理内存，游戏引擎就可以据此划分计算职责、安排任务顺序和管理资源生命周期。迁移到传统独显 PC 时，兼容层大致有三种内存处理方式。</p>
+<table>
+	<thead>
+			<tr>
+					<th>方案</th>
+					<th>面临的问题</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>RAM 和 VRAM 各维护一份数据</td>
+					<td>复制、版本管理与一致性开销</td>
+			</tr>
+			<tr>
+					<td>GPU 直接访问系统内存</td>
+					<td>PCIe 带宽与访问延迟</td>
+			</tr>
+			<tr>
+					<td>CPU 通过 ReBAR 访问显存</td>
+					<td>CPU 远程访问显存的成本</td>
+			</tr>
+	</tbody>
+</table>
+<p>第一种方案让我想到互联网系统里常见的副本一致性问题。GPU 更新了显存里的数据，系统内存中的副本就可能过期。兼容层需要知道哪份数据被更新了。如果 CPU 这一帧就要用到这个版本，回传就得赶在它读取之前完成。</p>
+<p>兼容层可以通过资源分类、Dirty Tracking 和 Lazy Readback 减少冗余操作。即使去掉了这些操作，游戏原有的跨设备计算依赖仍然得处理。</p>
+<p>去年做 GPU 推理服务时，一个优化思路是用异步 Pipeline 把 CPU 预处理、数据传输和 GPU 计算重叠起来，尽量让 GPU 少等数据。这通常比单独优化一个算子更有效。</p>
+<p>游戏引擎也要尽量减少这种等待。它的计算图更动态，CPU 和 GPU 之间的依赖更复杂。目标是 30 FPS 时，平均每 33.3 ms 就要交付一帧。</p>
+<hr>
+<h2 id="03-一艘沉入水中的船">03. 一艘沉入水中的船</h2>
+<p>在 GTA VI 的一个船只任务中，过场动画结束后，船会沉入水中，导致任务无法正常推进。</p>
+<p>社区开发者最终发现，CPU 侧的物理系统需要读取 GPU 生成的海面高度及位移数据，而兼容层没有将相关纹理正确同步回游戏内存。</p>
+<p>补充 GPU Readback 后，船恢复了浮力。 <a href="https://github.com/fxceless/victory-fork/pull/999">victory-fork PR #999</a></p>
+<p>一种可能的分工是让 GPU 并行计算海浪场，再由 CPU 根据船的位置采样海面，计算浮力、力矩和刚体运动。在统一内存架构下，两边可以共享这份海面数据。</p>
+<p>GPU 不仅负责把世界画出来，还参与了世界本身的计算。</p>
+<p>在独显 PC 上，引擎可以用几种方式为船只物理提供海面数据。</p>
+<ul>
+<li>CPU 和 GPU 使用相同的海浪模型，分别计算自己需要的数据。</li>
+<li>GPU 计算完整的海面状态，通过异步 Readback 提前回传给 CPU。</li>
+<li>CPU 将需要查询的位置提交给 GPU，由 GPU 批量执行空间查询，再异步返回结果。</li>
+</ul>
+<p>Unity 生态里的 Crest 就提供了异步 GPU 海面查询。 <a href="https://crest.readthedocs.io/en/stable/user/collision-shape-and-buoyancy-physics.html">Crest 文档</a></p>
+<p>如果基础海浪可以用时间和频谱参数直接求值，还可以提前计算未来时刻的海面状态，通过跨帧 Pipeline 完成传输。</p>
+<p>兼容层看到的可能只是一张先被 GPU 写入、再被 CPU 读取的纹理。单从这些读写行为，很难判断纹理代表什么、海浪能不能提前计算，以及物理系统能容忍多久的延迟。</p>
+<p>这次修复只覆盖了这一处读写依赖。RAGE 的完整浮力计算和调度机制仍需确认，兼容方案的可行性也需要在更多场景里验证。</p>
+<p>原生引擎可以利用领域知识来设计计算依赖，而兼容层通常只能处理已经发生的计算依赖。</p>
+<hr>
+<h2 id="04-兼容层没有未来视">04. 兼容层没有未来视</h2>
+<p>Lazy Coherence 先把 GPU 写入的数据留在显存里，等 CPU 访问这份数据时，再通过访问异常触发回传。CPU 从未读取的数据可以跳过回传。真正需要读取时，CPU 就得等传输完成。</p>
+<p>异步传输原本可以和其他工作重叠。</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="n">future</span> <span class="o">=</span> <span class="n">AsyncTransfer</span><span class="p">(</span><span class="n">ResourceA</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">DoOtherWork</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="n">await</span><span class="p">(</span><span class="n">future</span><span class="p">);</span>
+</span></span></code></pre></div><p>兼容层如果等到 CPU 读取 ResourceA 才发起传输，就用不上前面那段可以重叠执行的时间。</p>
+<p>VIctory 的 H-7.8 提出根据历史访问规律预测哪些资源需要回传。兼容层可以提前回传 CPU 经常读取的资源，预测漏掉时再走同步回传。 <a href="https://github.com/Marvisak/VIctory/issues/1317">Issue #1317</a></p>
+<p>这套做法依赖三个前提。</p>
+<p>第一，CPU/GPU 交叉访问的活跃工作集足够小，数据修改频率和资源生命周期相对可控。</p>
+<p>第二，访问行为具有足够的可预测性，并且预测器不仅能够判断未来需要什么数据，还需要及时获得正确的数据版本。</p>
+<p>第三，预测失败时存在保持原始计算语义的修复机制，而且修复成本能够满足实时性要求。</p>
+<p>漏掉一个位于计算关键路径上的资源，就可能让整个 Pipeline 停顿。99% 的预测准确率仍可能达不到实时性要求。即使预测准确率达到 100%，只要数据生成得太晚，回传依然来不及与其他工作重叠。</p>
+<p><strong>我们不能从数据具有访问局部性，直接推导出整个动态计算图能够被有效地重新调度。</strong></p>
+<hr>
+<h2 id="05-那么直接修改-renderer-呢">05. 那么，直接修改 Renderer 呢？</h2>
+<p>VIctory-7900XTX 尝试修改原游戏的 Renderer，让它逐渐按 PC Renderer 的方式运行。</p>
+<p>以 Unreal Engine 为例，Renderer 和资源管理、Streaming、场景管理、动画、物理、任务调度之间，有许多关于资源所有权、数据版本和生命周期的约定。</p>
+<p>修改资源驻留的位置，可能只是底层实现调整。</p>
+<p>但如果需要改变资源何时生成、何时可见、何时允许被消费，以及何时能够释放，那么改造范围很可能扩展到整个游戏引擎。</p>
+<p>社区拿到的是 Xbox 发行版的二进制。函数内联会把函数体展开到调用处，去虚拟化会把目标已确定的间接调用改成直接调用。链接时优化可以跨编译单元做这些变换。条件编译排除的平台代码不会进入发行版。</p>
+<p>改 Renderer 得从二进制里找出实际保留的模块边界，弄清资源由谁生成、由谁使用、由谁释放。只跟着场景里的故障逐个打补丁，开发就容易变成打地鼠。改完一条资源访问路径，另一个场景又可能冒出一条。你根本不知道还有多少只地鼠。</p>
+<p>两个单独验证正确的补丁，叠在一起仍可能互相影响。AI 能加快每一次修补。整条路线能否收敛，还要看补丁能否覆盖不同场景，以及组合后能否保持正确。</p>
+<hr>
+<h2 id="06-开放世界的纹理流送">06. 开放世界的纹理流送</h2>
+<p>开放世界里的纹理流送（Texture Streaming）需要在有限的内存预算内，赶在场景用到纹理前完成加载。</p>
+<p>游戏引擎会根据玩家位置、移动速度、视野和内存预算，提前决定哪些资源需要加载、哪些资源可以卸载，以及何时应该降低资源精度。</p>
+<p>如果引擎按两秒的加载时间安排任务，兼容层实际花了五秒，资源到了也可能已经错过使用时机。我把这种差距称为 Streaming Gap。</p>
+<p>纹理可能迟到，物体可能缺失，请求积压也会推高内存压力，让后面的资源加载得更慢。服务端异步系统里也有类似情况。请求长期超过处理能力时，增加内存只能暂时缓解积压。</p>
+<p>开发者报告，部分纹理请求在游戏提交前就已经等待了数百毫秒。完整的因果链还不清楚。 <a href="https://github.com/avatarmanz/VIctory-7900XTX/issues/122">VIctory-7900XTX Issue #122</a></p>
+<p>兼容层改变了底层处理资源的速度，未必能改变引擎安排加载和卸载的节奏。就算每次加载最终都成功，流送也可能跟不上玩家在开放世界里的移动。</p>
+<hr>
+<h2 id="07-社区正在尝试哪些技术路线">07. 社区正在尝试哪些技术路线</h2>
+<table>
+	<thead>
+			<tr>
+					<th>项目</th>
+					<th>研究问题</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>VIctory / XCL</td>
+					<td>通用兼容层能否通过持续优化获得实用性能</td>
+			</tr>
+			<tr>
+					<td>Kelvaroq</td>
+					<td>重构内存架构能否消除主要同步瓶颈</td>
+			</tr>
+			<tr>
+					<td>VIctory-7900XTX</td>
+					<td>游戏专用二进制 Patch 能否形成可收敛的改造方案</td>
+			</tr>
+			<tr>
+					<td>VIctory-NVIDIA</td>
+					<td>恢复必要的一致性以后，现有性能收益能否保留</td>
+			</tr>
+			<tr>
+					<td>AnyPS5 / shadPS4</td>
+					<td>具有历史积累的模拟器如何突破类似的架构瓶颈</td>
+			</tr>
+	</tbody>
+</table>
+<p>Kelvaroq 的开发者从内存同步架构入手。 <a href="https://github.com/fablinoo/kelvaroq">Kelvaroq README</a></p>
+<blockquote>
+<p>A loop that should not exist cannot be tuned away.</p>
+</blockquote>
+<p>一个本来就不应该存在的循环，无法通过不断调优来消除。</p>
+<p>按项目公布的早期场景数据，正在测试的新内存层把每帧复制量从超过 100 MB 降到了不足 8 MB。截至成文时，项目尚未公开完整实现、帧耗时和全游戏的一致性验证。复制量下降之后，关键路径能省下多少时间，还要靠测量。</p>
+<p>VIctory-7900XTX 允许数据回传与后续 GPU 写入重叠，以提高异步执行效率。这样也可能让 CPU 读到计算过程中的中间状态。开发者尝试用 Hash 校验和后续回传修复这个问题。 <a href="https://github.com/avatarmanz/VIctory-7900XTX/pull/148">PR #148</a></p>
+<p>事后补写正确的数据也许能修复某些画面问题。如果 CPU 已经用错误的数据算过浮力，之前推进的物理状态就得另行处理。底层 Runtime 如果无法保证消费者在需要时拿到正确版本，后续的功能验证和性能测试结果都可能失去可信度。</p>
+<hr>
+<h2 id="08-ai-时代我们可能需要重新理解研发效率">08. AI 时代，我们可能需要重新理解研发效率</h2>
+<p>当工程成本变得难以承担，团队往往会停下来，重新审视技术路线。AI 能加快代码实现、逆向分析、Bug 修复和性能测试，也能更快提出新的技术方案。实现变快了，验证能不能跟上？</p>
+<p><strong>第一种风险，是在尚未证明具有全局可行性的技术路线上，快速进行大量工程实现。</strong></p>
+<p>每一次优化都可能有效，但所有优化的总和未必能够满足最终目标。</p>
+<p>AnyPS5 的开发者通过一系列优化，把一个测试场景的帧耗时从接近八秒降到 324 ms，性能提升超过二十倍。随后，他们根据 Draw Call 的处理成本估算当前架构的性能上限，并提出改变底层渲染架构。对性能上限的估算，给了团队判断是否需要换路线的依据。 <a href="https://github.com/boykopovar/AnyPS5/issues/17533">Issue #17533</a></p>
+<p><strong>第二种风险，是在尚未验证正确性的中间产物上，继续进行大量工程实现。</strong></p>
+<p>当底层一致性不可靠时，后续的性能收益可能只是因为一部分计算没有被正确执行。</p>
+<p>Human in the Loop 的价值之一，是判断什么时候该暂停实现，回头检查问题、约束和技术路线。人和 AI 都可能提出新的架构方案，都需要用同样的标准验证可行性。</p>
+<p>研发速度提升了，不代表技术可行域扩大了。</p>
+<hr>
+<h2 id="09-哪有那么多武林秘籍">09. 哪有那么多武林秘籍</h2>
+<p>古龙《七种武器》系列的《霸王枪》第三回《饿虎岗》里，丁喜猜金枪徐忽然敢约战霸王枪，是因为得了本武功秘笈，练成了独门枪法。邓定侯笑他看多了传奇故事，反问了一句。</p>
+<blockquote>
+<p>这世上哪里来的许多武功秘笈？我怎么从来没有听说有人找到过？</p>
+</blockquote>
+<p>丁喜承认自己也没听说过，两个人一起大笑。古龙在自己的武侠小说里，顺手开了个武侠小说的玩笑。</p>
+<p>哪有那么多武林秘籍，哪有那么多一步登天的捷径。</p>
+<p>做软件研发时，我们有时也会默认，棘手的问题总有个尚未被发现的巧妙解法。只要人够聪明、AI 够强、资源够多，就能找到。这样的解在现有约束下是否存在，本身就有待验证。</p>
+<p>2021 年，Xenia 的开发者已经讨论过 GPU 回传如何使原本并行运行的 CPU 和 GPU 退化为同步执行。模拟器社区在显存镜像、资源驻留和一致性管理上也积累了多年经验。判断 AI 能否解决这些老问题，得先看看当年卡住的约束今天有没有变化。 <a href="https://xenia.jp/updates/2021/04/27/leaving-no-pixel-behind-new-render-target-cache-3x3-resolution-scaling.html">Xenia 技术复盘</a></p>
+<p>如果真正的瓶颈是 PCIe 访问延迟、数据一致性和跨设备计算依赖，CPU 和 GPU 算得更快也可能帮不上多少忙。项目或许要等硬件互联架构有新的变化。</p>
+<p>对传统模拟器来说，等硬件发展是一种合理的长期策略。GTA VI 专项移植如果也要等上几年，届时 Rockstar 的官方 PC 版本很可能已经发布。</p>
+<hr>
+<h2 id="10-记录一些可以被推翻的判断">10. 记录一些可以被推翻的判断</h2>
+<p>以 2026 年 11 月 26 日为观察节点，我记录以下研究假设：</p>
+<ol>
+<li>GTA VI 社区可能在近期进入性能优化的边际收益下降阶段。</li>
+<li>单纯通过通用兼容层，在当前传统独显 PC 上实现正确、稳定的开放世界 30 FPS，难度可能远高于社区目前的预期。</li>
+<li>游戏专用 Patch 如果缺少明确的架构切割面，可能演变为难以收敛的工程过程。</li>
+<li>启发式同步预测可能在固定场景中有效，但在动态开放世界中面临实时性和完备性挑战。</li>
+<li>随着资源流送、生命周期和数据一致性问题逐渐暴露，一些早期取得的性能收益可能需要重新评估。</li>
+<li>AI 能够大幅缩短功能实现时间，却未必能够同比缩短突破架构瓶颈的时间。</li>
+</ol>
+<p>如果社区能在合理配置的独显 PC 上持续运行开放世界，同时保留原游戏的核心计算架构和必要的数据一致性，就可以进一步看实际渲染帧率是否稳定、内存占用是否有界、渲染结果是否正确，以及整体画面是否接近主机版。这些条件都满足时，第二项判断就应该被修正。</p>
+<p>关闭光追、降低画质，都可以是合理的需求降级。前提是游戏逻辑和渲染结果都正确，资源流送稳定，整体视觉效果仍接近主机版。</p>
+<p>也许几个月后再回看，社区已经用我今天没想到的办法解决了其中几个问题。我期待看到那样的结果。</p>
+<hr>
+<p><em>后记：本文源于我与 AI 在 2026 年 11 月 25 日至 26 日进行的一系列技术讨论。相关项目的实验数据来自公开技术文档、GitHub Issue 和 PR，未由本人独立复现。文中的架构推演、可行性判断和未来预测均属于阶段性研究假设。本文使用 AI 辅助检索、讨论和写作。</em></p>
+]]></content:encoded></item></channel></rss>

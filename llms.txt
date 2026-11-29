@@ -1,2 +1,5 @@
 # blacklensama · 技术博客
 - [关于本站](https://blacklensama.github.io/about/)
+
+## Posts
+- [哪有那么多武林秘籍](https://blacklensama.github.io/posts/gta-vi-community-port-ai-research/)
