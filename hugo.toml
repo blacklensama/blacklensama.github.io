@@ -61,6 +61,7 @@ summaryLength = 120
   math = false
   ShowFullTextinRSS = true
   images = ['/images/og.png']
+  goatCounterEndpoint = 'https://blacklensama.goatcounter.com/count'
   [params.assets]
     favicon = '/favicon.svg'
     favicon16x16 = '/favicon-16x16.png'

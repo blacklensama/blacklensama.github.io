@@ -2,7 +2,7 @@
 
 Live: **https://blacklensama.github.io/** · [English](https://blacklensama.github.io/en/)
 
-Hugo + PaperMod, hosted on GitHub Pages. Public repository, standard GitHub-hosted Actions runners, Giscus, Mermaid and KaTeX; no paid services or analytics.
+Hugo + PaperMod, hosted on GitHub Pages. Public repository, GitHub Actions, Giscus, Mermaid, KaTeX, and GoatCounter. All services are free.
 
 ## Local development
 

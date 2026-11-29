@@ -54,4 +54,4 @@ $$
 
 Giscus stores comments in this site's public GitHub Discussions. Sign in with GitHub to participate. The Chinese and English versions share one discussion. Please keep passwords, tokens, and other private information out of comments.
 
-This site uses no ads, paid services, or analytics. Public pages are open to search engines and AI search crawlers; each platform decides whether to index them.
+This site uses no ads or paid services. GoatCounter provides aggregate page visit and referral statistics. Public pages are open to search engines and AI search crawlers. Each platform decides whether to index them.

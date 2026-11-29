@@ -7,3 +7,8 @@
 {{- $defaultURL := .Permalink -}}
 {{- range .AllTranslations -}}{{- if eq .Lang "zh" -}}{{- $defaultURL = .Permalink -}}{{- end -}}{{- end }}
 <link rel="alternate" hreflang="x-default" href="{{ $defaultURL }}">
+{{- if hugo.IsProduction }}
+{{- with site.Params.goatCounterEndpoint }}
+<script async src="https://gc.zgo.at/count.js" data-goatcounter="{{ . }}"></script>
+{{- end }}
+{{- end }}
